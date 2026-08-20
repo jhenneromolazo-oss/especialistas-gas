@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel Administrativo - Especialistas en Gas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex items-center justify-center p-4">
+
+    <!-- LOGIN MODAL / BOX -->
+    <div id="login-box" class="bg-white p-8 rounded-xl shadow-lg max-w-sm w-full">
+        <h2 class="text-2xl font-black text-slate-900 mb-4 text-center">Acceso Admin</h2>
+        <p class="text-xs text-slate-500 mb-6 text-center">Contraseña predeterminada: <code class="bg-slate-100 p-1 rounded font-bold">admin123</code></p>
+        <form id="login-form" class="space-y-4">
+            <div>
+                <label class="block text-sm font-semibold mb-1">Contraseña</label>
+                <input type="password" id="password-input" class="w-full border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-orange-500" required>
+            </div>
+            <button type="submit" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-2 rounded-lg transition">Ingresar</button>
+            <div class="text-center mt-4">
+                <a href="index.html" class="text-xs text-orange-600 hover:underline">← Volver a la página principal</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- PANEL DE EDICIÓN (Oculto por defecto) -->
+    <div id="admin-panel" class="hidden bg-white p-8 rounded-xl shadow-lg max-w-4xl w-full my-8">
+        <div class="flex justify-between items-center mb-6 border-b pb-4">
+            <h1 class="text-2xl font-black text-slate-900"><i class="fa-solid fa-sliders text-orange-600"></i> Editor del Panel en Tiempo Real</h1>
+            <div class="flex gap-3">
+                <a href="index.html" target="_blank" class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold px-3 py-2 rounded-lg"><i class="fa-solid fa-eye"></i> Ver Web</a>
+                <button id="logout-btn" class="bg-red-600 hover:bg-red-500 text-white text-xs font-bold px-3 py-2 rounded-lg">Cerrar Sesión</button>
+            </div>
+        </div>
+
+        <form id="edit-form" class="space-y-6">
+            <!-- Configuración General -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-lg border">
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-600 mb-1">Nombre de la Marca</label>
+                    <input type="text" id="input-brand" class="w-full border rounded p-2 text-sm bg-white" value="Especialistas en Gas">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase text-slate-600 mb-1">URL del Logo (Local o Web)</label>
+                    <input type="text" id="input-logo" class="w-full border rounded p-2 text-sm bg-white" placeholder="ej: img/logo.png">
+                </div>
+            </div>
+
+            <h3 class="font-bold text-lg text-slate-800 mt-4">Editar Productos y Ofertas (3 Principales)</h3>
+            
+            <div id="products-editor-container" class="space-y-4">
+                <!-- Se poblará vía JS -->
+            </div>
+
+            <div class="flex justify-end gap-4 pt-4 border-t">
+                <button type="submit" class="bg-orange-600 hover:bg-orange-500 text-white font-bold px-6 py-3 rounded-lg shadow-md transition">Guardar Cambios</button>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        const passKey = "admin123";
+        const loginBox = document.getElementById('login-box');
+        const adminPanel = document.getElementById('admin-panel');
+        const loginForm = document.getElementById('login-form');
+        const editForm = document.getElementById('edit-form');
+
+        // Datos iniciales por defecto
+        const defaultData = {
+            brandName: "Especialistas en Gas",
+            logoUrl: "https://images.unsplash.com/photo-1585771724684-38269d6639fd?auto=format&fit=crop&w=120&q=80",
+            products: [
+                { title: "Balón de Gas Doméstico 10kg", desc: "Ideal para hogares, seguro, sellado y con peso exacto garantizado.", oldPrice: "S/ 55.00", currentPrice: "S/ 48.00", img: "https://images.unsplash.com/photo-1527011049955-5ed9323ef454?auto=format&fit=crop&w=600&q=80" },
+                { title: "Balón de Gas Industrial 45kg", desc: "Mayor rendimiento para restaurantes, pollerías e industrias.", oldPrice: "S/ 240.00", currentPrice: "S/ 220.00", img: "https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=600&q=80" },
+                { title: "Kit de Instalación & Válvula", desc: "Manguera mallada de alta resistencia y regulador con manómetro de seguridad.", oldPrice: "S/ 45.00", currentPrice: "S/ 35.00", img: "https://images.unsplash.com/photo-1504328345606-18bbc8c9d7d1?auto=format&fit=crop&w=600&q=80" }
+            ]
+        };
+
+        // Comprobar sesión previa
+        if(localStorage.getItem('isAdminLoggedIn') === 'true') {
+            showAdminPanel();
+        }
+
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const val = document.getElementById('password-input').value;
+            if(val === passKey) {
+                localStorage.setItem('isAdminLoggedIn', 'true');
+                showAdminPanel();
+            } else {
+                alert('Contraseña incorrecta.');
+            }
+        });
+
+        document.getElementById('logout-btn').addEventListener('click', () => {
+            localStorage.removeItem('isAdminLoggedIn');
+            loginBox.classList.remove('hidden');
+            adminPanel.classList.add('hidden');
+        });
+
+        function showAdminPanel() {
+            loginBox.classList.add('hidden');
+            adminPanel.classList.remove('hidden');
+            loadDataToForm();
+        }
+
+        function loadDataToForm() {
+            const data = JSON.parse(localStorage.getItem('gasAppData')) || defaultData;
+            document.getElementById('input-brand').value = data.brandName;
+            document.getElementById('input-logo').value = data.logoUrl;
+
+            const container = document.getElementById('products-editor-container');
+            container.innerHTML = '';
+
+            data.products.forEach((prod, index) => {
+                container.innerHTML += `
+                    <div class="bg-slate-50 p-4 rounded-lg border space-y-3">
+                        <h4 class="font-bold text-sm text-orange-600">Producto ${index + 1}</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold">Título</label>
+                                <input type="text" class="p-prod-title w-full border rounded p-1.5 text-sm bg-white" value="${prod.title}">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold">URL de Imagen Local/Web</label>
+                                <input type="text" class="p-prod-img w-full border rounded p-1.5 text-sm bg-white" value="${prod.img}">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold">Precio Anterior (Oferta)</label>
+                                <input type="text" class="p-prod-old w-full border rounded p-1.5 text-sm bg-white" value="${prod.oldPrice}">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold">Precio Actual</label>
+                                <input type="text" class="p-prod-current w-full border rounded p-1.5 text-sm bg-white" value="${prod.currentPrice}">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold">Descripción</label>
+                            <input type="text" class="p-prod-desc w-full border rounded p-1.5 text-sm bg-white" value="${prod.desc}">
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        editForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const titles = document.querySelectorAll('.p-prod-title');
+            const imgs = document.querySelectorAll('.p-prod-img');
+            const olds = document.querySelectorAll('.p-prod-old');
+            const currents = document.querySelectorAll('.p-prod-current');
+            const descs = document.querySelectorAll('.p-prod-desc');
+
+            const updatedProducts = [];
+            for(let i=0; i<titles.length; i++) {
+                updatedProducts.push({
+                    title: titles[i].value,
+                    img: imgs[i].value,
+                    oldPrice: olds[i].value,
+                    currentPrice: currents[i].value,
+                    desc: descs[i].value
+                });
+            }
+
+            const newData = {
+                brandName: document.getElementById('input-brand').value,
+                logoUrl: document.getElementById('input-logo').value,
+                products: updatedProducts
+            };
+
+            localStorage.setItem('gasAppData', JSON.stringify(newData));
+            alert('¡Cambios guardados con éxito! Actualiza tu página principal para ver los cambios en tiempo real.');
+        });
+    </script>
+</body>
+</html>
